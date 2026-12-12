@@ -1,3 +1,5 @@
+{-# LANGUAGE CPP #-}
+{-# LANGUAGE FlexibleContexts #-}
 {-# LANGUAGE FlexibleInstances #-}
 -----------------------------------------------------------------------------
 -- |
@@ -16,7 +18,12 @@ module Data.AEq (
 import Foreign
 import Foreign.C.Types
 import Data.Complex
+import qualified Data.Functor.Identity as Identity
+import qualified Data.Monoid as Monoid
 import Numeric.IEEE
+#if __GLASGOW_HASKELL__ >= 800
+import qualified Data.Semigroup as Semigroup
+#endif
 
 infix 4 ===, ~==
 
@@ -188,6 +195,65 @@ instance AEq CIntMax
 instance AEq CUIntMax
 instance AEq CClock
 instance AEq CTime
+
+instance AEq a => AEq (Monoid.Sum a) where
+    (Monoid.Sum x) === (Monoid.Sum y) = x === y
+    (Monoid.Sum x) ~== (Monoid.Sum y) = x ~== y
+
+instance AEq a => AEq (Monoid.Product a) where
+    (Monoid.Product x) === (Monoid.Product y) = x === y
+    (Monoid.Product x) ~== (Monoid.Product y) = x ~== y
+
+instance AEq a => AEq (Monoid.Dual a) where
+    (Monoid.Dual x) === (Monoid.Dual y) = x === y
+    (Monoid.Dual x) ~== (Monoid.Dual y) = x ~== y
+
+instance AEq a => AEq (Monoid.First a) where
+    (Monoid.First x) === (Monoid.First y) = x === y
+    (Monoid.First x) ~== (Monoid.First y) = x ~== y
+
+instance AEq a => AEq (Monoid.Last a) where
+    (Monoid.Last x) === (Monoid.Last y) = x === y
+    (Monoid.Last x) ~== (Monoid.Last y) = x ~== y
+
+instance AEq Monoid.All
+instance AEq Monoid.Any
+
+instance AEq a => AEq (Identity.Identity a) where
+    (Identity.Identity x) === (Identity.Identity y) = x === y
+    (Identity.Identity x) ~== (Identity.Identity y) = x ~== y
+
+#if __GLASGOW_HASKELL__ >= 710
+instance AEq (f a) => AEq (Monoid.Alt f a) where
+    (Monoid.Alt x) === (Monoid.Alt y) = x === y
+    (Monoid.Alt x) ~== (Monoid.Alt y) = x ~== y
+
+instance AEq (f a) => AEq (Monoid.Ap f a) where
+    (Monoid.Ap x) === (Monoid.Ap y) = x === y
+    (Monoid.Ap x) ~== (Monoid.Ap y) = x ~== y
+#endif
+
+#if __GLASGOW_HASKELL__ >= 800
+instance AEq a => AEq (Semigroup.Max a) where
+    (Semigroup.Max x) === (Semigroup.Max y) = x === y
+    (Semigroup.Max x) ~== (Semigroup.Max y) = x ~== y
+
+instance AEq a => AEq (Semigroup.Min a) where
+    (Semigroup.Min x) === (Semigroup.Min y) = x === y
+    (Semigroup.Min x) ~== (Semigroup.Min y) = x ~== y
+
+instance AEq a => AEq (Semigroup.First a) where
+    (Semigroup.First x) === (Semigroup.First y) = x === y
+    (Semigroup.First x) ~== (Semigroup.First y) = x ~== y
+
+instance AEq a => AEq (Semigroup.Last a) where
+    (Semigroup.Last x) === (Semigroup.Last y) = x === y
+    (Semigroup.Last x) ~== (Semigroup.Last y) = x ~== y
+
+instance AEq a => AEq (Semigroup.WrappedMonoid a) where
+    (Semigroup.WrapMonoid x) === (Semigroup.WrapMonoid y) = x === y
+    (Semigroup.WrapMonoid x) ~== (Semigroup.WrapMonoid y) = x ~== y
+#endif
 
 eqListsWith :: (a -> a -> Bool) -> [a] -> [a] -> Bool
 eqListsWith f (x:xs) (y:ys) = f x y && eqListsWith f xs ys
